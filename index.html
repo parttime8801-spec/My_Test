@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="theme-color" content="#1e3a8a">
+<title>แบบทดสอบออนไลน์ (Google Drive)</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="shortcut icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --surface: #f8fafc;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --primary: #1d4ed8;
+    --primary-dark: #1e40af;
+    --primary-soft: #eff6ff;
+    --green: #16a34a;
+    --green-bg: #dcfce7;
+    --green-border: #86efac;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+    --red-border: #fca5a5;
+    --amber: #d97706;
+    --amber-bg: #fef3c7;
+    --radius: 14px;
+    --ctrl-h: 44px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  body {
+    font-family: 'Sarabun', 'Noto Sans Thai', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-top: 96px;
+    padding-bottom: 48px;
+  }
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+    color: #fff;
+    padding: 10px 14px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.18);
+  }
+  .topbar-inner {
+    max-width: 880px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .topbar-row1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .app-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    min-width: 0;
+  }
+  .active-subj-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.35;
+    max-width: 100%;
+  }
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .stat-pill {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    padding: 4px 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stat-pill.timer.running {
+    background: rgba(250, 204, 21, 0.26);
+    border-color: rgba(253, 224, 71, 0.65);
+  }
+  .stat-pill.timer.done {
+    background: rgba(34, 197, 94, 0.28);
+    border-color: rgba(134, 239, 172, 0.75);
+  }
+
+  .container {
+    max-width: 880px;
+    margin: 14px auto 0;
+    padding: 0 12px;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    max-width: 100%;
+  }
+  .section-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  /* Drive sheet loader */
+  .loader-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .loader-input {
+    flex: 1 1 220px;
+    height: var(--ctrl-h);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 0 12px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.14s ease;
+  }
+  .loader-input:focus {
+    border-color: var(--primary);
+    background: #fff;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    align-items: center;
+  }
+  .chip-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .chip-btn:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+  }
+  .status-msg {
+    margin-top: 10px;
+    font-size: 0.88rem;
+    padding: 9px 12px;
+    border-radius: 10px;
+    display: none;
+  }
+  .status-msg.show { display: block; }
+  .status-msg.info { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #bfdbfe; }
+  .status-msg.error { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .status-msg.success { background: var(--green-bg); color: #166534; border: 1px solid var(--green-border); }
+
+  .api-config-box {
+    display: none;
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: 11px;
+  }
+  .api-config-box.open { display: block; }
+
+  /* Subject selector grid */
+  .subject-tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    margin-bottom: 15px;
+  }
+  .subj-btn {
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 9px 8px;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    min-height: 58px;
+    min-width: 0;
+  }
+  .subj-btn:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+  .subj-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    box-shadow: 0 4px 10px rgba(29, 78, 216, 0.24);
+  }
+  .subj-title { font-size: 0.9rem; font-weight: 700; line-height: 1.25; }
+  .subj-sub { font-size: 0.75rem; font-weight: 600; color: var(--muted); line-height: 1.25; }
+  .subj-btn.active .subj-sub { color: rgba(255, 255, 255, 0.88); }
+
+  /* Mode & action controls */
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(195px, 1.4fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+  .mode-btn {
+    height: var(--ctrl-h);
+    min-width: 0;
+    border: 1.5px solid var(--border-strong);
+    background: #fff;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .mode-btn:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+  }
+  .mode-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(29, 78, 216, 0.22);
+  }
+  .mode-btn:active { transform: scale(0.98); }
+
+  .custom-group {
+    height: var(--ctrl-h);
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+    transition: border-color 0.14s ease;
+  }
+  .custom-group.active {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12);
+  }
+  .custom-prefix {
+    display: inline-flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--surface);
+  }
+  .custom-group input {
+    flex: 1;
+    width: 100%;
+    min-width: 40px;
+    border: none;
+    background: var(--surface);
+    font-size: 0.95rem;
+    font-weight: 700;
+    font-family: inherit;
+    color: var(--text);
+    outline: none;
+    text-align: center;
+    padding: 0 4px;
+  }
+  .custom-apply-btn {
+    border: none;
+    border-left: 1.5px solid var(--border-strong);
+    background: #f1f5f9;
+    color: var(--text);
+    padding: 0 14px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .custom-apply-btn:hover,
+  .custom-group.active .custom-apply-btn {
+    background: var(--primary);
+    color: #fff;
+    border-left-color: var(--primary);
+  }
+
+  .options-bar {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .toggles-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    min-width: 0;
+  }
+  .toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    user-select: none;
+    color: var(--text);
+    font-size: 0.87rem;
+    font-weight: 500;
+  }
+  .toggle-label input { width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s ease, background 0.14s ease;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-blue { background: var(--primary); }
+  .btn-blue:hover { background: var(--primary-dark); }
+  .btn-green { background: var(--green); }
+  .btn-green:hover { background: #15803d; }
+  .btn-red { background: var(--red); }
+  .btn-slate { background: #475569; }
+  .btn-soft-red {
+    background: #fef2f2;
+    color: var(--red);
+    border: 1.5px solid #fecaca;
+    padding: 7px 13px;
+    font-size: 0.86rem;
+  }
+  .btn-soft-red:hover { background: #fee2e2; border-color: #fca5a5; }
+  .btn-outline {
+    background: #fff;
+    color: var(--text);
+    border: 1.5px solid var(--border);
+  }
+  .btn-outline:hover { background: var(--surface); }
+
+  .progress-wrap {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2563eb, #16a34a);
+    transition: width 0.25s ease;
+  }
+  .summary-card {
+    display: none;
+    background: linear-gradient(135deg, #f8fafc, #eff6ff);
+    border: 2px solid #93c5fd;
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .summary-card.show { display: block; }
+  .summary-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 8px;
+  }
+  .summary-badge.pass { background: var(--green-bg); color: var(--green); }
+  .summary-badge.fail { background: var(--amber-bg); color: var(--amber); }
+  .summary-score { font-size: 1.9rem; font-weight: 800; margin: 4px 0; }
+  .summary-meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 12px; }
+  .summary-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+  .q-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    max-width: 100%;
+  }
+  .q-card.answered-correct { border-color: var(--green-border); }
+  .q-card.answered-wrong { border-color: var(--red-border); }
+  .q-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .q-tag {
+    background: #f1f5f9;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .q-text {
+    font-size: 1.02rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  .opt-list { display: flex; flex-direction: column; gap: 8px; }
+  .opt-btn {
+    width: 100%;
+    text-align: left;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    border-radius: 11px;
+    padding: 11px 12px;
+    font-size: 0.96rem;
+    font-family: inherit;
+    line-height: 1.45;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    transition: all 0.12s ease;
+    overflow-wrap: anywhere;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+  .opt-btn:disabled { cursor: default; }
+  .opt-prefix { font-weight: 700; min-width: 22px; color: var(--primary-dark); flex-shrink: 0; }
+  .opt-btn.selected { border-color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+  .opt-btn.correct { border-color: var(--green); background: var(--green-bg); color: #14532d; font-weight: 600; }
+  .opt-btn.correct .opt-prefix { color: var(--green); }
+  .opt-btn.wrong { border-color: var(--red); background: var(--red-bg); color: #7f1d1d; }
+  .opt-btn.wrong .opt-prefix { color: var(--red); }
+
+  .submit-exam-bar { display: none; text-align: center; margin: 18px 0; }
+  .submit-exam-bar.show { display: block; }
+  .history-list { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+  }
+  .empty-note { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 14px 0; }
+  .hidden { display: none !important; }
+
+  @media (min-width: 721px) {
+    body { padding-top: 64px; }
+    .topbar-inner { flex-direction: row; align-items: center; justify-content: space-between; }
+    .topbar-row1 { flex: 1; justify-content: flex-start; gap: 12px; }
+    .stats-bar { display: flex; flex-wrap: nowrap; }
+    .stat-pill { padding: 4px 12px; }
+  }
+
+  @media (max-width: 720px) {
+    .subject-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .subj-btn.subj-all {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      justify-content: space-between;
+      min-height: 44px;
+      padding: 8px 14px;
+    }
+    .mode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .custom-group { grid-column: 1 / -1; }
+  }
+
+  @media (max-width: 600px) {
+    .app-title { font-size: 0.98rem; }
+    .stat-pill { font-size: 0.78rem; padding: 4px 6px; }
+    .panel { padding: 12px; }
+    .loader-row .loader-input { flex: 1 1 100%; }
+    .loader-row .btn { flex: 1 1 0; }
+    .mode-btn { font-size: 0.82rem; padding: 0 6px; gap: 4px; }
+    .options-bar { flex-direction: column; align-items: stretch; }
+    .btn-soft-red { width: 100%; }
+    .q-card { padding: 13px 12px; }
+    .opt-btn { padding: 10px 10px; font-size: 0.94rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-row1">
+      <div class="app-title">
+        <span>📘 แบบทดสอบ</span>
+        <span class="active-subj-badge" id="activeSubjBadge">ยังไม่ได้เลือกชุดข้อสอบ</span>
+      </div>
+    </div>
+    <div class="stats-bar">
+      <div class="stat-pill" id="scorePill" style="cursor:pointer;" onclick="if(document.getElementById('summaryCard').classList.contains('show')) scrollToSummary();">คะแนน: 0 / 0</div>
+      <div class="stat-pill" id="progressPill">ตอบแล้ว: 0 / 0</div>
+      <div class="stat-pill timer" id="timerPill">⏱ 00:00:00</div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <div class="section-label" style="margin:0;">📂 เลือกชีทแบบทดสอบจาก Google Drive</div>
+      <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;" onclick="toggleApiConfig()">⚙️ ตั้งค่าลิงก์ API</button>
+    </div>
+
+    <div class="loader-row">
+      <input type="text" class="loader-input" id="sheetNameInput" placeholder="พิมพ์ชื่อชีทแบบทดสอบ เช่น ทดสอบ 4" onkeydown="if(event.key==='Enter') loadQuizFromInput();">
+      <button type="button" class="btn btn-blue" style="height:var(--ctrl-h);" onclick="loadQuizFromInput()">📥 โหลดแบบทดสอบ</button>
+      <button type="button" class="btn btn-outline" style="height:var(--ctrl-h);" onclick="fetchQuizList()">📋 ดูรายชื่อชีท</button>
+    </div>
+
+    <div class="chip-row hidden" id="recentChipsRow"></div>
+    <div class="chip-row hidden" id="driveListRow"></div>
+
+    <div class="api-config-box" id="apiConfigBox">
+      <div class="section-label" style="margin-bottom:6px;">URL ของ Google Apps Script API (ลงท้ายด้วย /exec)</div>
+      <div class="loader-row">
+        <input type="url" class="loader-input" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+        <button type="button" class="btn btn-green" style="height:var(--ctrl-h);" onclick="saveApiUrlFromInput()">💾 บันทึก</button>
+      </div>
+    </div>
+
+    <div class="status-msg" id="loaderStatus"></div>
+  </section>
+
+  <section class="panel hidden" id="quizControlsPanel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <div class="section-label" style="margin:0;">1. เลือกวิชา (<span id="activeQuizNameLabel"></span>)</div>
+      <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;" onclick="reloadCurrentQuiz()">🔄 รีโหลดจากชีต</button>
+    </div>
+    <div class="subject-tabs" id="subjectTabs"></div>
+
+    <div class="section-label">2. จำนวนข้อที่ต้องการทดสอบ</div>
+    <div class="mode-grid">
+      <button class="mode-btn" id="btnMode10" onclick="startMode(10)">🎲 สุ่ม 10 ข้อ</button>
+      <button class="mode-btn" id="btnMode20" onclick="startMode(20)">🎲 สุ่ม 20 ข้อ</button>
+      <button class="mode-btn active" id="btnModeAll" onclick="startMode('all')">📋 ทำทั้งหมด</button>
+      <div class="custom-group" id="customGroup">
+        <span class="custom-prefix">กำหนดเอง</span>
+        <input type="number" id="customCountInput" min="1" value="15" inputmode="numeric" aria-label="กำหนดจำนวนข้อ">
+        <button class="custom-apply-btn" onclick="startCustomMode()">สุ่ม</button>
+      </div>
+    </div>
+
+    <div class="options-bar">
+      <div class="toggles-group">
+        <label class="toggle-label">
+          <input type="checkbox" id="instantCheckToggle" checked onchange="onModeSettingChange()">
+          เฉลยทันทีเมื่อตอบ (สีเขียว/แดง)
+        </label>
+        <label class="toggle-label">
+          <input type="checkbox" id="shuffleChoicesToggle">
+          สลับลำดับตัวเลือก ก-ง
+        </label>
+      </div>
+      <button class="btn btn-soft-red" onclick="resetCurrentQuiz()">🔄 รีเซ็ตชุดนี้</button>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressBar"></div>
+    </div>
+  </section>
+
+  <section class="summary-card" id="summaryCard">
+    <div class="summary-badge" id="summaryBadge">สรุปผลคะแนน</div>
+    <div class="summary-score" id="summaryScore">0 / 0</div>
+    <div class="summary-meta" id="summaryMeta"></div>
+    <div class="summary-actions">
+      <button class="btn btn-red" id="reviewWrongBtn" onclick="reviewWrongOnly()">🔍 ทบทวนข้อที่ตอบผิด</button>
+      <button class="btn btn-blue" onclick="reshuffleSameCount()">🎲 สุ่มชุดใหม่</button>
+      <button class="btn btn-slate" onclick="resetCurrentQuiz()">🔄 ทำชุดเดิมซ้ำ</button>
+    </div>
+  </section>
+
+  <div id="quizContainer">
+    <div class="panel empty-note">พิมพ์ชื่อชีทแบบทดสอบด้านบน หรือกด <b>"ดูรายชื่อชีท"</b> เพื่อเริ่มทำแบบทดสอบ</div>
+  </div>
+
+  <div class="submit-exam-bar" id="submitExamBar">
+    <button class="btn btn-green" style="padding:12px 26px;font-size:1.05rem;" onclick="gradeExamNow()">✅ ส่งคำตอบและดูคะแนน</button>
+  </div>
+
+  <div class="submit-exam-bar" id="viewScoreBar">
+    <button type="button" class="btn btn-blue" style="padding:13px 28px;font-size:1.05rem;box-shadow:0 4px 14px rgba(29,78,216,0.28);" onclick="scrollToSummary()">📊 ดูสรุปผลคะแนน</button>
+  </div>
+
+  <section class="panel" id="historyPanel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div class="section-label" style="margin:0;">ประวัติการทำล่าสุด (เก็บในเครื่อง)</div>
+      <button class="btn btn-outline" style="padding:5px 11px;font-size:0.8rem;" onclick="clearHistory()">ล้างประวัติ</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+const LABELS = ['ก.', 'ข.', 'ค.', 'ง.'];
+const HISTORY_KEY = 'drive_quiz_history_v1';
+const API_URL_KEY = 'drive_quiz_api_url_v1';
+const RECENT_QUIZZES_KEY = 'drive_quiz_recent_v1';
+
+let currentQuizMeta = null; // { id, name, folder }
+let QUIZ_DATA = [];
+let currentSubjectId = '';
+let currentModeCount = 'all';
+let isCustomMode = false;
+let activeQuestions = [];
+let userAnswers = {};
+let examGraded = false;
+let wrongFilterOnly = false;
+
+let timerInterval = null;
+let timerRunning = false;
+let elapsedSeconds = 0;
+let timerStartMs = 0;
+let timerFinished = false;
+
+function syncTopbarOffset() {
+  const tb = document.getElementById('topbar');
+  if (tb && tb.offsetHeight) {
+    document.body.style.paddingTop = tb.offsetHeight + 'px';
+  }
+}
+window.addEventListener('resize', syncTopbarOffset);
+
+function getApiUrl() {
+  try {
+    const saved = localStorage.getItem(API_URL_KEY);
+    if (saved && saved.trim()) return saved.trim();
+  } catch (e) {}
+  return (window.APP_CONFIG && window.APP_CONFIG.apiUrl) ? String(window.APP_CONFIG.apiUrl).trim() : '';
+}
+
+function toggleApiConfig(forceOpen) {
+  const box = document.getElementById('apiConfigBox');
+  const shouldOpen = forceOpen !== undefined ? forceOpen : !box.classList.contains('open');
+  box.classList.toggle('open', shouldOpen);
+  if (shouldOpen) {
+    document.getElementById('apiUrlInput').value = getApiUrl();
+  }
+}
+
+function saveApiUrlFromInput() {
+  const val = document.getElementById('apiUrlInput').value.trim();
+  if (!val || !val.startsWith('https://')) {
+    showStatus('error', 'กรุณาใส่ URL ที่ขึ้นต้นด้วย https:// และลงท้ายด้วย /exec');
+    return;
+  }
+  try {
+    localStorage.setItem(API_URL_KEY, val);
+  } catch (e) {}
+  toggleApiConfig(false);
+  showStatus('success', 'บันทึกลิงก์ API เรียบร้อยแล้ว ลองพิมพ์ชื่อชีทแล้วกดโหลดแบบทดสอบได้เลย');
+}
+
+function showStatus(type, msg) {
+  const el = document.getElementById('loaderStatus');
+  if (!msg) {
+    el.className = 'status-msg';
+    el.textContent = '';
+    return;
+  }
+  el.className = `status-msg show ${type}`;
+  el.textContent = msg;
+}
+
+function saveRecentQuizName(name) {
+  try {
+    let list = JSON.parse(localStorage.getItem(RECENT_QUIZZES_KEY) || '[]');
+    list = [name, ...list.filter(x => x !== name)].slice(0, 6);
+    localStorage.setItem(RECENT_QUIZZES_KEY, JSON.stringify(list));
+    renderRecentChips();
+  } catch (e) {}
+}
+
+function renderRecentChips() {
+  const row = document.getElementById('recentChipsRow');
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT_QUIZZES_KEY) || '[]');
+    if (list.length === 0) {
+      row.classList.add('hidden');
+      return;
+    }
+    row.classList.remove('hidden');
+    row.innerHTML = '<span style="font-size:0.8rem;color:var(--muted);font-weight:600;">ล่าสุด:</span>';
+    list.forEach(name => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip-btn';
+      b.textContent = name;
+      b.onclick = () => {
+        document.getElementById('sheetNameInput').value = name;
+        loadQuizByName(name);
+      };
+      row.appendChild(b);
+    });
+  } catch (e) {}
+}
+
+async function fetchQuizList() {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) {
+    toggleApiConfig(true);
+    showStatus('error', 'กรุณาตั้งค่า URL ของ Google Apps Script API ก่อน');
+    return;
+  }
+  showStatus('info', 'กำลังดึงรายชื่อชีทแบบทดสอบจาก Google Drive...');
+  try {
+    const res = await fetch(`${apiUrl}?action=list`, { method: 'GET' });
+    const data = await res.json();
+    if (!data.ok) {
+      showStatus('error', data.error || 'ดึงรายชื่อไม่สำเร็จ');
+      return;
+    }
+    if (!data.listAllowed) {
+      showStatus('info', 'ระบบตั้งค่าให้พิมพ์ชื่อชีทแบบทดสอบเองโดยตรง');
+      return;
+    }
+    const row = document.getElementById('driveListRow');
+    if (!data.quizzes || data.quizzes.length === 0) {
+      row.classList.add('hidden');
+      showStatus('error', 'ไม่พบ Google Sheets ในโฟลเดอร์ Google Drive ที่ตั้งค่าไว้');
+      return;
+    }
+    row.classList.remove('hidden');
+    row.innerHTML = '<span style="font-size:0.8rem;color:var(--muted);font-weight:600;">ใน Drive:</span>';
+    data.quizzes.forEach(q => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip-btn';
+      b.textContent = q.folder ? `${q.folder} / ${q.name}` : q.name;
+      b.onclick = () => {
+        document.getElementById('sheetNameInput').value = q.name;
+        loadQuizByName(q.name);
+      };
+      row.appendChild(b);
+    });
+    showStatus('success', `พบแบบทดสอบทั้งหมด ${data.quizzes.length} ชุด แตะชื่อที่ต้องการเพื่อเริ่มทำได้เลย`);
+  } catch (err) {
+    showStatus('error', 'เชื่อมต่อ Google Apps Script ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+  }
+}
+
+function loadQuizFromInput() {
+  const name = document.getElementById('sheetNameInput').value.trim();
+  if (!name) {
+    showStatus('error', 'กรุณาพิมพ์ชื่อชีทแบบทดสอบก่อน');
+    document.getElementById('sheetNameInput').focus();
+    return;
+  }
+  loadQuizByName(name);
+}
+
+function reloadCurrentQuiz() {
+  if (currentQuizMeta && currentQuizMeta.name) {
+    loadQuizByName(currentQuizMeta.name);
+  }
+}
+
+async function loadQuizByName(sheetName) {
+  const apiUrl = getApiUrl();
+  if (!apiUrl) {
+    toggleApiConfig(true);
+    showStatus('error', 'กรุณาตั้งค่า URL ของ Google Apps Script API ก่อน');
+    return;
+  }
+  showStatus('info', `กำลังโหลดแบบทดสอบ "${sheetName}" จาก Google Drive...`);
+  try {
+    const url = `${apiUrl}?action=load&name=${encodeURIComponent(sheetName)}`;
+    const res = await fetch(url, { method: 'GET' });
+    const data = await res.json();
+    if (!data.ok || !data.quiz) {
+      showStatus('error', data.error || 'โหลดแบบทดสอบไม่สำเร็จ');
+      return;
+    }
+    currentQuizMeta = { id: data.quiz.id, name: data.quiz.name, folder: data.quiz.folder };
+    QUIZ_DATA = data.quiz.subjects || [];
+    if (QUIZ_DATA.length === 0) {
+      showStatus('error', 'ไม่พบข้อสอบในไฟล์นี้');
+      return;
+    }
+
+    saveRecentQuizName(data.quiz.name);
+    document.getElementById('activeQuizNameLabel').textContent = data.quiz.name;
+    document.getElementById('quizControlsPanel').classList.remove('hidden');
+
+    currentSubjectId = QUIZ_DATA[0].id;
+    isCustomMode = false;
+    currentModeCount = 'all';
+    renderSubjectTabs();
+    buildQuizSet('all');
+
+    const totalAll = QUIZ_DATA.reduce((a, s) => a + s.questions.length, 0);
+    showStatus('success', `โหลด "${data.quiz.name}" สำเร็จ (${QUIZ_DATA.length} วิชา, รวม ${totalAll} ข้อ)`);
+  } catch (err) {
+    showStatus('error', 'เชื่อมต่อ Google Apps Script ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+  }
+}
+
+function splitSubjectLabel(fullTitle) {
+  const m = fullTitle.match(/^(วิชาที่\s*\d+)\s*\((.+)\)$/);
+  if (m) return { main: m[1], sub: m[2] };
+  return { main: fullTitle, sub: '' };
+}
+
+function getAllQuestions() {
+  const all = [];
+  QUIZ_DATA.forEach(s => {
+    s.questions.forEach(q => {
+      all.push({ ...q, subjectTitle: s.title });
+    });
+  });
+  return all;
+}
+
+function getPoolBySubject(subjId) {
+  if (subjId === 'all_subjects') return getAllQuestions();
+  const s = QUIZ_DATA.find(x => x.id === subjId);
+  return s ? s.questions.map(q => ({ ...q, subjectTitle: s.title })) : [];
+}
+
+function getSubjectTitle(subjId) {
+  if (subjId === 'all_subjects') return 'รวมทุกวิชา';
+  const s = QUIZ_DATA.find(x => x.id === subjId);
+  return s ? s.title : (currentQuizMeta ? currentQuizMeta.name : '');
+}
+
+function shuffleArray(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = String(Math.floor(s / 3600)).padStart(2, '0');
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const r = String(s % 60).padStart(2, '0');
+  return `${h}:${m}:${r}`;
+}
+
+function updateTimerUI() {
+  const pill = document.getElementById('timerPill');
+  let displaySec = elapsedSeconds;
+  if (timerRunning) {
+    displaySec = elapsedSeconds + Math.floor((Date.now() - timerStartMs) / 1000);
+  }
+  pill.textContent = `⏱ ${formatTime(displaySec)}`;
+  pill.classList.toggle('running', timerRunning);
+  pill.classList.toggle('done', timerFinished);
+}
+
+function startTimer() {
+  if (timerRunning || timerFinished) return;
+  timerStartMs = Date.now();
+  timerRunning = true;
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(updateTimerUI, 500);
+  updateTimerUI();
+}
+
+function stopTimer(markFinished) {
+  if (timerRunning) {
+    elapsedSeconds += Math.floor((Date.now() - timerStartMs) / 1000);
+    timerRunning = false;
+  }
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  if (markFinished) timerFinished = true;
+  updateTimerUI();
+}
+
+function resetTimer() {
+  stopTimer(false);
+  elapsedSeconds = 0;
+  timerFinished = false;
+  updateTimerUI();
+}
+
+function updateModeButtonsUI() {
+  document.getElementById('btnMode10').classList.toggle('active', !isCustomMode && currentModeCount === 10);
+  document.getElementById('btnMode20').classList.toggle('active', !isCustomMode && currentModeCount === 20);
+  document.getElementById('btnModeAll').classList.toggle('active', !isCustomMode && currentModeCount === 'all');
+  document.getElementById('customGroup').classList.toggle('active', isCustomMode);
+}
+
+function updateActiveSubjectBadge() {
+  const badge = document.getElementById('activeSubjBadge');
+  if (!badge) return;
+  if (!currentQuizMeta) {
+    badge.textContent = 'ยังไม่ได้เลือกชุดข้อสอบ';
+  } else {
+    const subjTitle = getSubjectTitle(currentSubjectId);
+    badge.textContent = QUIZ_DATA.length > 1 ? `${currentQuizMeta.name} • ${subjTitle}` : subjTitle;
+  }
+  syncTopbarOffset();
+}
+
+function renderSubjectTabs() {
+  const wrap = document.getElementById('subjectTabs');
+  const totalAll = QUIZ_DATA.reduce((acc, s) => acc + s.questions.length, 0);
+  const items = QUIZ_DATA.map(s => {
+    const sp = splitSubjectLabel(s.title);
+    return { id: s.id, main: sp.main, sub: sp.sub ? `${sp.sub} • ${s.questions.length} ข้อ` : `${s.questions.length} ข้อ`, isAll: false };
+  });
+  if (QUIZ_DATA.length > 1) {
+    items.push({ id: 'all_subjects', main: 'รวมทุกวิชา', sub: `${totalAll} ข้อ`, isAll: true });
+  }
+  wrap.innerHTML = '';
+  items.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'subj-btn' + (item.isAll ? ' subj-all' : '') + (item.id === currentSubjectId ? ' active' : '');
+    btn.innerHTML = `<span class="subj-title">${escapeHtml(item.main)}</span><span class="subj-sub">${escapeHtml(item.sub)}</span>`;
+    btn.onclick = () => {
+      currentSubjectId = item.id;
+      isCustomMode = false;
+      currentModeCount = 'all';
+      renderSubjectTabs();
+      buildQuizSet('all');
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function buildQuizSet(modeCount) {
+  resetTimer();
+  userAnswers = {};
+  examGraded = false;
+  wrongFilterOnly = false;
+  currentModeCount = modeCount;
+  updateModeButtonsUI();
+  updateActiveSubjectBadge();
+
+  const pool = getPoolBySubject(currentSubjectId);
+  const shuffleChoices = document.getElementById('shuffleChoicesToggle').checked;
+  let chosen;
+
+  if (modeCount === 'all') {
+    chosen = pool.slice();
+  } else {
+    const n = Math.min(Math.max(1, Number(modeCount)), pool.length);
+    chosen = shuffleArray(pool).slice(0, n);
+  }
+
+  activeQuestions = chosen.map((q, i) => {
+    let opts = q.options.map((o, idx) => ({ text: o.text, isCorrect: idx === q.answer }));
+    if (shuffleChoices) opts = shuffleArray(opts);
+    const newCorrectIdx = opts.findIndex(o => o.isCorrect);
+    return {
+      idx: i,
+      origNum: q.num,
+      subjectTitle: q.subjectTitle,
+      question: q.question,
+      options: opts.map((o, k) => ({ label: LABELS[k], text: o.text })),
+      answer: newCorrectIdx
+    };
+  });
+
+  const maxInput = document.getElementById('customCountInput');
+  maxInput.max = pool.length || 1;
+  if (pool.length > 0 && Number(maxInput.value) > pool.length) maxInput.value = pool.length;
+
+  document.getElementById('summaryCard').classList.remove('show');
+  renderQuestions();
+  updateStats();
+}
+
+function startMode(modeCount, customFlag) {
+  if (QUIZ_DATA.length === 0) return;
+  isCustomMode = !!customFlag;
+  buildQuizSet(modeCount);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startCustomMode() {
+  const pool = getPoolBySubject(currentSubjectId);
+  if (pool.length === 0) return;
+  const input = document.getElementById('customCountInput');
+  const val = parseInt(input.value, 10);
+  if (isNaN(val) || val < 1 || val > pool.length) {
+    alert(`กรุณากรอกจำนวนข้อระหว่าง 1 ถึง ${pool.length} ข้อ`);
+    input.focus();
+    return;
+  }
+  startMode(val, true);
+}
+
+function resetCurrentQuiz() {
+  resetTimer();
+  userAnswers = {};
+  examGraded = false;
+  wrongFilterOnly = false;
+  document.getElementById('summaryCard').classList.remove('show');
+  renderQuestions();
+  updateStats();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function reshuffleSameCount() {
+  startMode(currentModeCount, isCustomMode);
+}
+
+function onModeSettingChange() {
+  resetCurrentQuiz();
+}
+
+function selectAnswer(qIdx, optIdx) {
+  const instant = document.getElementById('instantCheckToggle').checked;
+  if (instant && userAnswers[qIdx] !== undefined) return;
+  if (!instant && examGraded) return;
+
+  if (!timerRunning && !timerFinished) startTimer();
+  userAnswers[qIdx] = optIdx;
+
+  const answeredCount = Object.keys(userAnswers).length;
+  if (instant && answeredCount >= activeQuestions.length) {
+    stopTimer(true);
+    saveAttemptHistory();
+    showSummary();
+  }
+
+  renderQuestions();
+  updateStats();
+}
+
+function scrollToSummary() {
+  const card = document.getElementById('summaryCard');
+  const tb = document.getElementById('topbar');
+  if (!card) return;
+  const offset = (tb && tb.offsetHeight ? tb.offsetHeight : 88) + 12;
+  const top = card.getBoundingClientRect().top + window.scrollY - offset;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
+
+function gradeExamNow() {
+  const answeredCount = Object.keys(userAnswers).length;
+  if (answeredCount < activeQuestions.length) {
+    const ok = confirm(`ยังตอบไม่ครบ (ตอบแล้ว ${answeredCount}/${activeQuestions.length} ข้อ) ต้องการส่งคำตอบเลยหรือไม่?`);
+    if (!ok) return;
+  }
+  examGraded = true;
+  stopTimer(true);
+  saveAttemptHistory();
+  showSummary();
+  renderQuestions();
+  updateStats();
+  scrollToSummary();
+}
+
+function computeScore() {
+  let correct = 0;
+  activeQuestions.forEach((q, idx) => {
+    if (userAnswers[idx] === q.answer) correct++;
+  });
+  return correct;
+}
+
+function updateStats() {
+  const instant = document.getElementById('instantCheckToggle').checked;
+  const total = activeQuestions.length;
+  const answered = Object.keys(userAnswers).length;
+  const correct = computeScore();
+
+  const scoreText = (instant || examGraded) ? `${correct} / ${total}` : `- / ${total}`;
+  document.getElementById('scorePill').textContent = `คะแนน: ${scoreText}`;
+  document.getElementById('progressPill').textContent = `ตอบแล้ว: ${answered} / ${total}`;
+  const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
+  document.getElementById('progressBar').style.width = `${pct}%`;
+
+  const submitBar = document.getElementById('submitExamBar');
+  submitBar.classList.toggle('show', !instant && !examGraded && total > 0);
+
+  const viewScoreBar = document.getElementById('viewScoreBar');
+  const isCompleted = total > 0 && ((instant && answered >= total) || examGraded);
+  viewScoreBar.classList.toggle('show', isCompleted);
+}
+
+function showSummary() {
+  const total = activeQuestions.length;
+  const correct = computeScore();
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const pass = pct >= 60;
+
+  const badge = document.getElementById('summaryBadge');
+  badge.textContent = pass ? '🎉 ผ่านเกณฑ์ (≥ 60%)' : '💪 ทบทวนเพิ่มเติม (< 60%)';
+  badge.className = 'summary-badge ' + (pass ? 'pass' : 'fail');
+
+  document.getElementById('summaryScore').textContent = `${correct} / ${total} (${pct}%)`;
+  const quizName = currentQuizMeta ? `${currentQuizMeta.name} • ` : '';
+  document.getElementById('summaryMeta').textContent = `${quizName}${getSubjectTitle(currentSubjectId)} • เวลาที่ใช้: ${formatTime(elapsedSeconds)}`;
+
+  const wrongCount = activeQuestions.filter((q, idx) => userAnswers[idx] !== q.answer).length;
+  const revBtn = document.getElementById('reviewWrongBtn');
+  revBtn.style.display = wrongCount > 0 ? 'inline-flex' : 'none';
+  revBtn.textContent = wrongFilterOnly ? '📋 แสดงทุกข้อ' : `🔍 ทบทวนข้อที่ตอบผิด (${wrongCount})`;
+
+  document.getElementById('summaryCard').classList.add('show');
+}
+
+function reviewWrongOnly() {
+  wrongFilterOnly = !wrongFilterOnly;
+  showSummary();
+  renderQuestions();
+}
+
+function renderQuestions() {
+  const instant = document.getElementById('instantCheckToggle').checked;
+  const wrap = document.getElementById('quizContainer');
+  wrap.innerHTML = '';
+
+  if (activeQuestions.length === 0) {
+    wrap.innerHTML = '<div class="panel empty-note">พิมพ์ชื่อชีทแบบทดสอบด้านบน หรือกด <b>"ดูรายชื่อชีท"</b> เพื่อเริ่มทำแบบทดสอบ</div>';
+    return;
+  }
+
+  const list = wrongFilterOnly
+    ? activeQuestions.filter((q, idx) => userAnswers[idx] !== q.answer)
+    : activeQuestions;
+
+  if (list.length === 0) {
+    wrap.innerHTML = '<div class="panel empty-note">ไม่มีข้อที่แสดง</div>';
+    return;
+  }
+
+  list.forEach(q => {
+    const idx = q.idx;
+    const picked = userAnswers[idx];
+    const hasPicked = picked !== undefined;
+    const reveal = instant ? hasPicked : examGraded;
+
+    const card = document.createElement('article');
+    let cls = 'q-card';
+    if (reveal && hasPicked) {
+      cls += picked === q.answer ? ' answered-correct' : ' answered-wrong';
+    } else if (reveal && !hasPicked) {
+      cls += ' answered-wrong';
+    }
+    card.className = cls;
+
+    const cleanQ = q.question.replace(/^\d+\.\s*/, '');
+    card.innerHTML = `
+      <div class="q-header">
+        <span class="q-tag">ข้อ ${idx + 1} / ${activeQuestions.length} (ต้นฉบับข้อ ${q.origNum})</span>
+        <span>${escapeHtml(q.subjectTitle)}</span>
+      </div>
+      <div class="q-text">${idx + 1}. ${escapeHtml(cleanQ)}</div>
+    `;
+
+    const optList = document.createElement('div');
+    optList.className = 'opt-list';
+
+    q.options.forEach((opt, optIdx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-btn';
+
+      if (reveal) {
+        if (optIdx === q.answer) {
+          btn.classList.add('correct');
+        } else if (hasPicked && optIdx === picked) {
+          btn.classList.add('wrong');
+        }
+        btn.disabled = true;
+      } else if (hasPicked && optIdx === picked) {
+        btn.classList.add('selected');
+      }
+
+      btn.innerHTML = `<span class="opt-prefix">${escapeHtml(opt.label)}</span><span>${escapeHtml(opt.text)}</span>`;
+      btn.onclick = () => selectAnswer(idx, optIdx);
+      optList.appendChild(btn);
+    });
+
+    card.appendChild(optList);
+    wrap.appendChild(card);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function saveAttemptHistory() {
+  const total = activeQuestions.length;
+  const correct = computeScore();
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const label = currentQuizMeta ? `${currentQuizMeta.name} • ${getSubjectTitle(currentSubjectId)}` : getSubjectTitle(currentSubjectId);
+  try {
+    const hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    const now = new Date();
+    const stamp = now.toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' });
+    hist.unshift({
+      subject: label,
+      score: `${correct}/${total} (${pct}%)`,
+      time: formatTime(elapsedSeconds),
+      date: stamp
+    });
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(hist.slice(0, 10)));
+    renderHistory();
+  } catch (e) {}
+
+  const apiUrl = getApiUrl();
+  if (apiUrl && currentQuizMeta && currentQuizMeta.id) {
+    fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'saveAttempt',
+        spreadsheetId: currentQuizMeta.id,
+        subject: getSubjectTitle(currentSubjectId),
+        score: correct,
+        total: total,
+        pct: pct,
+        time: formatTime(elapsedSeconds)
+      })
+    }).catch(() => {});
+  }
+}
+
+function renderHistory() {
+  const listEl = document.getElementById('historyList');
+  try {
+    const hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    if (hist.length === 0) {
+      listEl.innerHTML = '<div class="empty-note">ยังไม่มีประวัติการทำแบบทดสอบ</div>';
+      return;
+    }
+    listEl.innerHTML = hist.map(h => `
+      <div class="history-item">
+        <div><strong>${escapeHtml(h.subject)}</strong> • <span style="color:var(--muted);">${escapeHtml(h.date)}</span></div>
+        <div><strong>${escapeHtml(h.score)}</strong> • ⏱ ${escapeHtml(h.time)}</div>
+      </div>
+    `).join('');
+  } catch (e) {
+    listEl.innerHTML = '<div class="empty-note">เบราว์เซอร์ปิดการเก็บประวัติไว้</div>';
+  }
+}
+
+function clearHistory() {
+  try {
+    localStorage.removeItem(HISTORY_KEY);
+    renderHistory();
+  } catch (e) {}
+}
+
+syncTopbarOffset();
+renderRecentChips();
+renderHistory();
+if (!getApiUrl()) {
+  toggleApiConfig(true);
+}
+</script>
+</body>
+</html>
