@@ -633,7 +633,7 @@
       <button class="mode-btn active" id="btnModeAll" onclick="startMode('all')">📋 ทำทั้งหมด</button>
       <div class="custom-group" id="customGroup">
         <span class="custom-prefix">กำหนดเอง</span>
-        <input type="number" id="customCountInput" min="1" value="15" inputmode="numeric" aria-label="กำหนดจำนวนข้อ">
+        <input type="number" id="customCountInput" min="1" max="220" value="220" inputmode="numeric" aria-label="กำหนดจำนวนข้อ">
         <button class="custom-apply-btn" onclick="startCustomMode()">สุ่ม</button>
       </div>
     </div>
@@ -1066,7 +1066,9 @@ function buildQuizSet(modeCount) {
 
   const maxInput = document.getElementById('customCountInput');
   maxInput.max = pool.length || 1;
-  if (pool.length > 0 && Number(maxInput.value) > pool.length) maxInput.value = pool.length;
+  if (!isCustomMode && pool.length > 0) {
+    maxInput.value = pool.length;
+  }
 
   document.getElementById('summaryCard').classList.remove('show');
   renderQuestions();
