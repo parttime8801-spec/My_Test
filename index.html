@@ -725,6 +725,7 @@ const LABELS = ['ก.', 'ข.', 'ค.', 'ง.'];
 const HISTORY_KEY = 'drive_quiz_history_v1';
 const API_URL_KEY = 'drive_quiz_api_url_v1';
 const RECENT_QUIZZES_KEY = 'drive_quiz_recent_v1';
+const QUIZ_CACHE_PREFIX = 'drive_quiz_cache_v1_';
 
 let currentQuizMeta = null; // { id, name, folder }
 let QUIZ_DATA = [];
@@ -803,10 +804,35 @@ function showStatus(type, msg) {
   el.textContent = msg;
 }
 
-function saveRecentQuizName(name) {
+function getQuizCacheKey(name) {
+  return QUIZ_CACHE_PREFIX + String(name || '').trim().toLowerCase();
+}
+
+function readCachedQuiz(name) {
+  try {
+    const raw = localStorage.getItem(getQuizCacheKey(name));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.subjects && parsed.subjects.length > 0) return parsed;
+  } catch (e) {}
+  return null;
+}
+
+function writeCachedQuiz(queryName, quizObj) {
+  try {
+    const raw = JSON.stringify(quizObj);
+    localStorage.setItem(getQuizCacheKey(queryName), raw);
+    if (quizObj.name && getQuizCacheKey(quizObj.name) !== getQuizCacheKey(queryName)) {
+      localStorage.setItem(getQuizCacheKey(quizObj.name), raw);
+    }
+  } catch (e) {}
+}
+
+function saveRecentQuizName(name, id) {
   try {
     let list = JSON.parse(localStorage.getItem(RECENT_QUIZZES_KEY) || '[]');
-    list = [name, ...list.filter(x => x !== name)].slice(0, 6);
+    list = list.map(x => typeof x === 'string' ? { name: x, id: '' } : x);
+    list = [{ name, id: id || '' }, ...list.filter(x => x.name !== name)].slice(0, 6);
     localStorage.setItem(RECENT_QUIZZES_KEY, JSON.stringify(list));
     renderRecentChips();
   } catch (e) {}
@@ -815,21 +841,22 @@ function saveRecentQuizName(name) {
 function renderRecentChips() {
   const row = document.getElementById('recentChipsRow');
   try {
-    const list = JSON.parse(localStorage.getItem(RECENT_QUIZZES_KEY) || '[]');
+    const rawList = JSON.parse(localStorage.getItem(RECENT_QUIZZES_KEY) || '[]');
+    const list = rawList.map(x => typeof x === 'string' ? { name: x, id: '' } : x);
     if (list.length === 0) {
       row.classList.add('hidden');
       return;
     }
     row.classList.remove('hidden');
     row.innerHTML = '<span style="font-size:0.8rem;color:var(--muted);font-weight:600;">ล่าสุด:</span>';
-    list.forEach(name => {
+    list.forEach(item => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'chip-btn';
-      b.textContent = name;
+      b.textContent = item.name;
       b.onclick = () => {
-        document.getElementById('sheetNameInput').value = name;
-        loadQuizByName(name);
+        document.getElementById('sheetNameInput').value = item.name;
+        loadQuizByName(item.name, { sheetId: item.id });
       };
       row.appendChild(b);
     });
@@ -845,7 +872,7 @@ async function fetchQuizList() {
   }
   showStatus('info', 'กำลังดึงรายชื่อแบบทดสอบ');
   try {
-    const res = await fetch(`${apiUrl}?action=list`, { method: 'GET' });
+    const res = await fetch(`${apiUrl}?action=list&refresh=1`, { method: 'GET' });
     const data = await res.json();
     if (!data.ok) {
       showStatus('error', data.error || 'ดึงรายชื่อไม่สำเร็จ');
@@ -870,7 +897,7 @@ async function fetchQuizList() {
       b.textContent = q.folder ? `${q.folder} / ${q.name}` : q.name;
       b.onclick = () => {
         document.getElementById('sheetNameInput').value = q.name;
-        loadQuizByName(q.name);
+        loadQuizByName(q.name, { sheetId: q.id });
       };
       row.appendChild(b);
     });
@@ -892,49 +919,82 @@ function loadQuizFromInput() {
 
 function reloadCurrentQuiz() {
   if (currentQuizMeta && currentQuizMeta.name) {
-    loadQuizByName(currentQuizMeta.name);
+    loadQuizByName(currentQuizMeta.name, { forceRefresh: true, sheetId: currentQuizMeta.id });
   }
 }
 
-async function loadQuizByName(sheetName) {
+function applyLoadedQuiz(quizObj, hideLoader) {
+  currentQuizMeta = { id: quizObj.id, name: quizObj.name, folder: quizObj.folder || '' };
+  QUIZ_DATA = quizObj.subjects || [];
+  document.getElementById('activeQuizNameLabel').textContent = quizObj.name;
+  document.getElementById('quizControlsPanel').classList.remove('hidden');
+
+  currentSubjectId = QUIZ_DATA[0].id;
+  isCustomMode = false;
+  currentModeCount = 'all';
+  renderSubjectTabs();
+  buildQuizSet('all');
+
+  if (hideLoader) {
+    toggleQuizLoaderPanel(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+async function loadQuizByName(sheetName, opts) {
+  opts = opts || {};
   const apiUrl = getApiUrl();
   if (!apiUrl) {
     toggleApiConfig(true);
     showStatus('error', 'กรุณาตั้งค่า URL ของ Google Apps Script API ก่อน');
     return;
   }
-  showStatus('info', `กำลังโหลดแบบทดสอบ "${sheetName}"`);
+
+  const cached = !opts.forceRefresh ? readCachedQuiz(sheetName) : null;
+  let usedInstantCache = false;
+  if (cached) {
+    usedInstantCache = true;
+    applyLoadedQuiz(cached, true);
+    const totalCached = cached.subjects.reduce((a, s) => a + s.questions.length, 0);
+    showStatus('success', `โหลด "${cached.name}" จากแคชทันที (${cached.subjects.length} วิชา, รวม ${totalCached} ข้อ)`);
+  } else {
+    showStatus('info', `กำลังโหลดแบบทดสอบ "${sheetName}"`);
+  }
+
   try {
-    const url = `${apiUrl}?action=load&name=${encodeURIComponent(sheetName)}`;
+    const idParam = (opts.sheetId || (cached && cached.id)) ? `&id=${encodeURIComponent(opts.sheetId || cached.id)}` : '';
+    const refParam = opts.forceRefresh ? '&refresh=1' : '';
+    const url = `${apiUrl}?action=load&name=${encodeURIComponent(sheetName)}${idParam}${refParam}`;
     const res = await fetch(url, { method: 'GET' });
     const data = await res.json();
     if (!data.ok || !data.quiz) {
-      showStatus('error', data.error || 'โหลดแบบทดสอบไม่สำเร็จ');
+      if (!usedInstantCache) {
+        showStatus('error', data.error || 'โหลดแบบทดสอบไม่สำเร็จ');
+      }
       return;
     }
-    currentQuizMeta = { id: data.quiz.id, name: data.quiz.name, folder: data.quiz.folder };
-    QUIZ_DATA = data.quiz.subjects || [];
-    if (QUIZ_DATA.length === 0) {
-      showStatus('error', 'ไม่พบข้อสอบในไฟล์นี้');
+    const subjects = data.quiz.subjects || [];
+    if (subjects.length === 0) {
+      if (!usedInstantCache) {
+        showStatus('error', 'ไม่พบข้อสอบในไฟล์นี้');
+      }
       return;
     }
 
-    saveRecentQuizName(data.quiz.name);
-    document.getElementById('activeQuizNameLabel').textContent = data.quiz.name;
-    document.getElementById('quizControlsPanel').classList.remove('hidden');
+    writeCachedQuiz(sheetName, data.quiz);
+    saveRecentQuizName(data.quiz.name, data.quiz.id);
 
-    currentSubjectId = QUIZ_DATA[0].id;
-    isCustomMode = false;
-    currentModeCount = 'all';
-    renderSubjectTabs();
-    buildQuizSet('all');
+    const changed = !cached || JSON.stringify(cached.subjects) !== JSON.stringify(subjects);
+    if (!usedInstantCache || opts.forceRefresh || (changed && Object.keys(userAnswers).length === 0)) {
+      applyLoadedQuiz(data.quiz, true);
+    }
 
-    const totalAll = QUIZ_DATA.reduce((a, s) => a + s.questions.length, 0);
-    showStatus('success', `โหลด "${data.quiz.name}" สำเร็จ (${QUIZ_DATA.length} วิชา, รวม ${totalAll} ข้อ)`);
-    toggleQuizLoaderPanel(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const totalAll = subjects.reduce((a, s) => a + s.questions.length, 0);
+    showStatus('success', `โหลด "${data.quiz.name}" สำเร็จ (${subjects.length} วิชา, รวม ${totalAll} ข้อ)`);
   } catch (err) {
-    showStatus('error', 'เชื่อมต่อ Google Apps Script ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+    if (!usedInstantCache) {
+      showStatus('error', 'เชื่อมต่อ Google Apps Script ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+    }
   }
 }
 
