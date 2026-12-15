@@ -98,8 +98,31 @@
   }
   .stats-bar {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: 6px;
+    align-items: center;
+  }
+  .gear-btn {
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    border-radius: 999px;
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    font-size: 0.95rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+  }
+  .gear-btn:hover { background: rgba(255, 255, 255, 0.3); }
+  .gear-btn.active {
+    background: #fff;
+    color: var(--primary-dark);
+    border-color: #fff;
   }
   .stat-pill {
     background: rgba(255, 255, 255, 0.15);
@@ -588,12 +611,13 @@
       <div class="stat-pill" id="scorePill" style="cursor:pointer;" onclick="if(document.getElementById('summaryCard').classList.contains('show')) scrollToSummary();">คะแนน: 0 / 0</div>
       <div class="stat-pill" id="progressPill">ตอบแล้ว: 0 / 0</div>
       <div class="stat-pill timer" id="timerPill">⏱ 00:00:00</div>
+      <button type="button" class="gear-btn active" id="toggleLoaderBtn" title="เปิด/ซ่อนช่องใส่ชื่อแบบทดสอบ" aria-label="เปิด/ซ่อนช่องใส่ชื่อแบบทดสอบ" onclick="toggleQuizLoaderPanel()">⚙️</button>
     </div>
   </div>
 </header>
 
 <main class="container">
-  <section class="panel">
+  <section class="panel" id="quizLoaderPanel">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
       <div class="section-label" style="margin:0;">📂 ใส่ชื่อแบบทดสอบ</div>
       <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;" onclick="toggleApiConfig()">⚙️ ตั้งค่า API</button>
@@ -732,6 +756,18 @@ function getApiUrl() {
     if (saved && saved.trim()) return saved.trim();
   } catch (e) {}
   return (window.APP_CONFIG && window.APP_CONFIG.apiUrl) ? String(window.APP_CONFIG.apiUrl).trim() : '';
+}
+
+function toggleQuizLoaderPanel(forceShow) {
+  const panel = document.getElementById('quizLoaderPanel');
+  const btn = document.getElementById('toggleLoaderBtn');
+  if (!panel) return;
+  const shouldShow = forceShow !== undefined ? !!forceShow : panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !shouldShow);
+  if (btn) btn.classList.toggle('active', shouldShow);
+  if (shouldShow) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 }
 
 function toggleApiConfig(forceOpen) {
@@ -895,6 +931,8 @@ async function loadQuizByName(sheetName) {
 
     const totalAll = QUIZ_DATA.reduce((a, s) => a + s.questions.length, 0);
     showStatus('success', `โหลด "${data.quiz.name}" สำเร็จ (${QUIZ_DATA.length} วิชา, รวม ${totalAll} ข้อ)`);
+    toggleQuizLoaderPanel(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) {
     showStatus('error', 'เชื่อมต่อ Google Apps Script ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
   }
