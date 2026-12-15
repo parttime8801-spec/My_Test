@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <meta name="theme-color" content="#1e3a8a">
-<title>แบบทดสอบออนไลน์ (Google Drive)</title>
+<title>แบบทดสอบออนไลน์</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="shortcut icon" type="image/png" href="icon-192.png">
@@ -595,8 +595,8 @@
 <main class="container">
   <section class="panel">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-      <div class="section-label" style="margin:0;">📂 เลือกชีทแบบทดสอบจาก Google Drive</div>
-      <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;" onclick="toggleApiConfig()">⚙️ ตั้งค่าลิงก์ API</button>
+      <div class="section-label" style="margin:0;">📂 ใส่ชื่อแบบทดสอบ</div>
+      <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:0.8rem;" onclick="toggleApiConfig()">⚙️ ตั้งค่า API</button>
     </div>
 
     <div class="loader-row">
@@ -669,7 +669,7 @@
   </section>
 
   <div id="quizContainer">
-    <div class="panel empty-note">พิมพ์ชื่อชีทแบบทดสอบด้านบน หรือกด <b>"ดูรายชื่อชีท"</b> เพื่อเริ่มทำแบบทดสอบ</div>
+    <div class="panel empty-note">พิมพ์ชื่อแบบทดสอบด้านบน หรือกด <b>"ดูรายชื่อชีท"</b> เพื่อเริ่มทำแบบทดสอบ</div>
   </div>
 
   <div class="submit-exam-bar" id="submitExamBar">
@@ -807,7 +807,7 @@ async function fetchQuizList() {
     showStatus('error', 'กรุณาตั้งค่า URL ของ Google Apps Script API ก่อน');
     return;
   }
-  showStatus('info', 'กำลังดึงรายชื่อชีทแบบทดสอบจาก Google Drive...');
+  showStatus('info', 'กำลังดึงรายชื่อแบบทดสอบ');
   try {
     const res = await fetch(`${apiUrl}?action=list`, { method: 'GET' });
     const data = await res.json();
@@ -816,13 +816,13 @@ async function fetchQuizList() {
       return;
     }
     if (!data.listAllowed) {
-      showStatus('info', 'ระบบตั้งค่าให้พิมพ์ชื่อชีทแบบทดสอบเองโดยตรง');
+      showStatus('info', 'ระบบตั้งค่าให้พิมพ์ชื่อแบบทดสอบเองโดยตรง');
       return;
     }
     const row = document.getElementById('driveListRow');
     if (!data.quizzes || data.quizzes.length === 0) {
       row.classList.add('hidden');
-      showStatus('error', 'ไม่พบ Google Sheets ในโฟลเดอร์ Google Drive ที่ตั้งค่าไว้');
+      showStatus('error', 'ไม่พบแบบทดสอบในโฟลเดอร์ที่ตั้งค่าไว้');
       return;
     }
     row.classList.remove('hidden');
@@ -847,7 +847,7 @@ async function fetchQuizList() {
 function loadQuizFromInput() {
   const name = document.getElementById('sheetNameInput').value.trim();
   if (!name) {
-    showStatus('error', 'กรุณาพิมพ์ชื่อชีทแบบทดสอบก่อน');
+    showStatus('error', 'กรุณาพิมพ์ชื่อแบบทดสอบก่อน');
     document.getElementById('sheetNameInput').focus();
     return;
   }
@@ -1217,7 +1217,7 @@ function renderQuestions() {
   wrap.innerHTML = '';
 
   if (activeQuestions.length === 0) {
-    wrap.innerHTML = '<div class="panel empty-note">พิมพ์ชื่อชีทแบบทดสอบด้านบน หรือกด <b>"ดูรายชื่อชีท"</b> เพื่อเริ่มทำแบบทดสอบ</div>';
+    wrap.innerHTML = '<div class="panel empty-note">พิมพ์ชื่อแบบทดสอบด้านบน หรือกด <b>"ดูรายชื่อชีท"</b> เพื่อเริ่มทำแบบทดสอบ</div>';
     return;
   }
 
