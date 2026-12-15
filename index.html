@@ -867,7 +867,7 @@ async function loadQuizByName(sheetName) {
     showStatus('error', 'กรุณาตั้งค่า URL ของ Google Apps Script API ก่อน');
     return;
   }
-  showStatus('info', `กำลังโหลดแบบทดสอบ "${sheetName}" จาก Google Drive...`);
+  showStatus('info', `กำลังโหลดแบบทดสอบ "${sheetName}"`);
   try {
     const url = `${apiUrl}?action=load&name=${encodeURIComponent(sheetName)}`;
     const res = await fetch(url, { method: 'GET' });
