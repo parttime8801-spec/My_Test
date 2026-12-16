@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drive-quiz-shell-v5';
+const CACHE_NAME = 'drive-quiz-shell-v5.1';
 const SHELL_ASSETS = [
   './',
   './index.html',
